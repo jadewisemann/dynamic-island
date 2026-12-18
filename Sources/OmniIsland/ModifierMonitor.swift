@@ -91,10 +91,37 @@ final class ModifierMonitor {
     }
 
     private func evaluate(rawFlags: UInt64) {
-        let held = requirement.matches(rawFlags: rawFlags, exact: exactMatch, allowShift: allowShift)
+        // While another app owns the keyboard (Screen Sharing, a VM, Remote
+        // Desktop), it turns global hot keys off. The modifier then belongs to
+        // that app, so the island must not react to it.
+        let held = !GlobalHotKeyMode.isDisabled
+            && requirement.matches(rawFlags: rawFlags, exact: exactMatch, allowShift: allowShift)
         guard held != isHeld else { return }
         isHeld = held
         onChange?(held)
+    }
+}
+
+/// Reads the WindowServer's global hot key operating mode. Apps that forward
+/// the whole keyboard elsewhere set it to "disabled" while they are in front.
+/// The API is private, so a missing symbol means "enabled".
+enum GlobalHotKeyMode {
+    private typealias ConnectionFn = @convention(c) () -> Int32
+    private typealias GetModeFn = @convention(c) (Int32, UnsafeMutablePointer<Int32>) -> Int32
+
+    private static let functions: (ConnectionFn, GetModeFn)? = {
+        guard let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY),
+              let connection = dlsym(handle, "SLSMainConnectionID"),
+              let getMode = dlsym(handle, "SLSGetGlobalHotKeyOperatingMode")
+        else { return nil }
+        return (unsafeBitCast(connection, to: ConnectionFn.self), unsafeBitCast(getMode, to: GetModeFn.self))
+    }()
+
+    static var isDisabled: Bool {
+        guard let (connection, getMode) = functions else { return false }
+        var mode: Int32 = 0
+        guard getMode(connection(), &mode) == 0 else { return false }
+        return mode != 0
     }
 }
 
