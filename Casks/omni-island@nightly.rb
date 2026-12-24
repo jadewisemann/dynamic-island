@@ -8,8 +8,8 @@
 # Both channels install the same OmniIsland.app with the same signature, so
 # switching keeps the Accessibility permission and ~/.config/omni-island.
 cask "omni-island@nightly" do
-  version "0.15.1-nightly.132"
-  sha256 "d4b5919a29ca2b48b1f80f17b00f999026e1f33fc1adc2f742100817e856bc9c"
+  version "0.16.0-nightly.136"
+  sha256 "0e3d2aa8d66f6a15465958d0c6a7827cbceb77dc20aafffd2b9ed7d1175895c9"
 
   url "https://github.com/jadewisemann/dynamic-island/releases/download/nightly/OmniIsland-#{version}.zip"
   name "OmniIsland Nightly"
