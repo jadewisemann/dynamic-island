@@ -8,6 +8,11 @@ struct OmniIslandMain {
         // `omni-island`, `omni-island notify …` and the agent hooks run the
         // same executable.
         if let code = IslandCLI.run(CommandLine.arguments) { exit(code) }
+        // `omni-island notify` hangs up without reading the answer, and
+        // SO_NOSIGPIPE cannot be set once the peer is gone, so writing the
+        // answer would kill the app. An empty handler turns that into EPIPE;
+        // unlike SIG_IGN, child processes do not inherit it.
+        signal(SIGPIPE) { _ in }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
